@@ -1,0 +1,43 @@
+name: "hello-world"
+rootfs:
+  # For MVP: use dir mode with manually extracted rootfs
+  # See IMPLEMENTATION_PLAN.md for extraction instructions
+  mode: "dir"
+  dir: "./rootfs"
+  
+  # Future: OCI mode (not yet implemented)
+  # mode: "oci"
+  # image: "alpine:3.20"
+  
+workdir: "/app"
+cmd: ["sh", "-c", "echo 'Hello from Jetpack!' && echo 'Current directory:' && pwd && echo 'Environment:' && env && sleep 5"]
+
+env:
+  MESSAGE: "Hello from Jetpack"
+  JETPACK_ENV: "development"
+
+mounts:
+  - type: "bind"
+    src: "./"
+    dst: "/app"
+    readonly: false
+
+isolation:
+  pid: true    # PID namespace (isolated process tree)
+  mount: true  # Mount namespace (isolated filesystem)
+  uts: true    # Hostname namespace
+  ipc: true    # IPC namespace
+  net: false   # Share host network (set to true for isolated network)
+
+resources:
+  cpuCores: 1.0     # 1 full CPU core
+  memoryMax: "512M" # 512 MB memory limit
+  pidsMax: 100      # Max 100 processes
+
+gpu:
+  enable: false     # Set to true to enable GPU
+  vendor: "none"    # "nvidia" on Linux with NVIDIA GPU
+  visibleDevices: []
+  requireGpu: false
+
+

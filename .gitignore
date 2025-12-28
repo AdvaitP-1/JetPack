@@ -1,0 +1,60 @@
+# Binaries
+/bin/
+/dist/
+jetpack
+jetpackd
+jetpack-desktop
+
+# Build artifacts
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Secrets and credentials
+.env
+*.pem
+*.key
+*.crt
+!example.key
+credentials.json
+secrets.yaml
+
+# Local state
+.jetpack/
+*.db
+*.sqlite
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test coverage
+*.coverprofile
+coverage.html
+coverage.out
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Wails build artifacts
+frontend/dist/
+frontend/node_modules/
+build/
+
+# Go workspace
+go.work
+go.work.sum
+
+

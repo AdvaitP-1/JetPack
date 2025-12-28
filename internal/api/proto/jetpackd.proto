@@ -1,0 +1,202 @@
+syntax = "proto3";
+
+package jetpackd;
+
+option go_package = "github.com/jetpack-io/jetpack/internal/api/proto";
+
+// JetpackdService is the gRPC service for the jetpackd daemon.
+// It provides APIs for building and running isolated workloads.
+service JetpackdService {
+  // BuildProject prepares a project for execution.
+  rpc BuildProject(BuildProjectRequest) returns (BuildProjectResponse);
+
+  // RunProject starts an instance from a project.
+  rpc RunProject(RunProjectRequest) returns (RunProjectResponse);
+
+  // StopInstance stops a running instance.
+  rpc StopInstance(StopInstanceRequest) returns (StopInstanceResponse);
+
+  // ListInstances lists all instances.
+  rpc ListInstances(ListInstancesRequest) returns (ListInstancesResponse);
+
+  // TailLogs streams logs from an instance.
+  rpc TailLogs(TailLogsRequest) returns (stream LogChunk);
+
+  // GetStats retrieves runtime statistics for an instance.
+  rpc GetStats(GetStatsRequest) returns (StatsResponse);
+}
+
+// BuildProjectRequest requests building a project.
+message BuildProjectRequest {
+  string project_name = 1;
+  string config_yaml = 2; // Serialized jetpack.yaml content
+  string base_dir = 3;    // Base directory for relative paths
+}
+
+// BuildProjectResponse returns the build result.
+message BuildProjectResponse {
+  string project_name = 1;
+  string config_hash = 2;
+  string rootfs_path = 3;
+}
+
+// RunProjectRequest requests running an instance.
+message RunProjectRequest {
+  string project_name = 1;
+  string rootfs_path = 2;
+  string workdir = 3;
+  repeated string cmd = 4;
+  map<string, string> env = 5;
+  repeated Mount mounts = 6;
+  IsolationSpec isolation = 7;
+  ResourcesSpec resources = 8;
+  GPUSpec gpu = 9;
+  map<string, string> labels = 10;
+
+  // Future fields (optional)
+  string node_id = 20;
+  SchedulingHint scheduling_hint = 21;
+}
+
+// Mount describes a mount point.
+message Mount {
+  string type = 1;
+  string host_path = 2;
+  string guest_path = 3;
+  bool readonly = 4;
+}
+
+// IsolationSpec specifies namespace isolation.
+message IsolationSpec {
+  bool pid = 1;
+  bool mount = 2;
+  bool uts = 3;
+  bool ipc = 4;
+  bool net = 5;
+}
+
+// ResourcesSpec specifies resource limits.
+message ResourcesSpec {
+  double cpu_cores = 1;
+  string memory_max = 2;
+  int32 pids_max = 3;
+}
+
+// GPUSpec specifies GPU configuration.
+message GPUSpec {
+  bool enable = 1;
+  string vendor = 2;
+  repeated string visible_devices = 3;
+}
+
+// SchedulingHint provides hints to the scheduler (future).
+message SchedulingHint {
+  string preferred_node_id = 1;
+  bool require_gpu = 2;
+  map<string, string> affinity = 3;
+}
+
+// RunProjectResponse returns the created instance.
+message RunProjectResponse {
+  string instance_id = 1;
+  string project_name = 2;
+  string state = 3;
+  int32 pid = 4;
+  int64 created_at = 5; // Unix timestamp
+}
+
+// StopInstanceRequest requests stopping an instance.
+message StopInstanceRequest {
+  string instance_id = 1;
+  int64 timeout_seconds = 2;
+  bool force = 3;
+}
+
+// StopInstanceResponse returns the result of stopping an instance.
+message StopInstanceResponse {
+  string instance_id = 1;
+  string state = 2;
+}
+
+// ListInstancesRequest requests listing instances.
+message ListInstancesRequest {
+  map<string, string> label_filters = 1; // Future: filter by labels
+}
+
+// ListInstancesResponse returns a list of instances.
+message ListInstancesResponse {
+  repeated InstanceInfo instances = 1;
+}
+
+// InstanceInfo describes an instance.
+message InstanceInfo {
+  string instance_id = 1;
+  string project_name = 2;
+  string state = 3;
+  int32 pid = 4;
+  int32 exit_code = 5;
+  int64 created_at = 6;
+  int64 started_at = 7;
+  int64 stopped_at = 8;
+  string error_message = 9;
+  map<string, string> labels = 10;
+}
+
+// TailLogsRequest requests streaming logs.
+message TailLogsRequest {
+  string instance_id = 1;
+  bool follow = 2;       // Follow logs (tail -f)
+  int32 tail_lines = 3;  // Number of lines to tail (0 = all)
+}
+
+// LogChunk is a chunk of log data.
+message LogChunk {
+  string instance_id = 1;
+  int64 timestamp = 2; // Unix timestamp
+  string stream = 3;   // "stdout" or "stderr"
+  bytes data = 4;
+}
+
+// GetStatsRequest requests runtime statistics.
+message GetStatsRequest {
+  string instance_id = 1;
+}
+
+// StatsResponse returns runtime statistics.
+message StatsResponse {
+  string instance_id = 1;
+  int64 timestamp = 2;
+  CPUStats cpu = 3;
+  MemoryStats memory = 4;
+  PIDsStats pids = 5;
+  repeated GPUStats gpu = 6;
+}
+
+// CPUStats represents CPU usage.
+message CPUStats {
+  uint64 usage_nanos = 1;
+  double usage_percent = 2;
+}
+
+// MemoryStats represents memory usage.
+message MemoryStats {
+  uint64 usage_bytes = 1;
+  uint64 limit_bytes = 2;
+}
+
+// PIDsStats represents PID usage.
+message PIDsStats {
+  int32 current = 1;
+  int32 limit = 2;
+}
+
+// GPUStats represents GPU usage (best-effort).
+message GPUStats {
+  string index = 1;
+  string name = 2;
+  double utilization_pct = 3;
+  uint64 memory_used_mb = 4;
+  uint64 memory_total_mb = 5;
+}
+
+

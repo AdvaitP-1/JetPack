@@ -1,0 +1,31 @@
+name: "my-project"
+rootfs:
+  mode: "oci"
+  image: "alpine:3.20"
+  # Or use a local directory:
+  # mode: "dir"
+  # dir: "./rootfs"
+workdir: "/app"
+cmd: ["sh", "-c", "echo hello world"]
+env:
+  MESSAGE: "Hello from Jetpack"
+mounts:
+  - type: "bind"
+    src: "./"
+    dst: "/app"
+    readonly: false
+isolation:
+  pid: true
+  mount: true
+  uts: true
+  ipc: true
+  net: false  # false = share host network
+resources:
+  cpuCores: 2.0
+  memoryMax: "8G"
+  pidsMax: 512
+gpu:
+  enable: false
+  vendor: "none"  # "nvidia" on Linux with NVIDIA GPU
+  visibleDevices: []
+  requireGpu: false
